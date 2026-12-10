@@ -3,6 +3,7 @@ module Part7.Tests where
 import Test.Tasty.HUnit
 
 import Part7.Parser
+import Part7.Lang
 
 pureSix :: Parser Int
 pureSix = pure 6
@@ -67,3 +68,38 @@ unit_sepBy = do
 unit_sepBy1 = do
     runParser (sepBy1 (stringP "12") (stringP "")) "1212" @?= Right ("", [(), ()])
     runParser (sepBy1 (stringP "12") (stringP "")) "312" @?= Left ("Expected `12`, but got `312`")
+
+unit_hidden = do
+    runParser hidden "    \n\t   " @?= Right ("", ())
+    runParser hidden " // comment\n" @?= Right ("", ())
+    runParser hidden " // comment\n token" @?= Right ("token", ())
+
+unit_keyOrValue = do
+    runParser keyOrValue "\"some value\" tail" @?= Right (" tail", KeyOrValue "some value")
+    runParser keyOrValue "some value tail" @?= Right (" value tail", KeyOrValue "some")
+    runParser keyOrValue "\"\\\"\"" @?= Right ("", KeyOrValue "\"")
+
+unit_macro = do
+    runParser macro "#include \"other.vdf\"" @?= Right ("", Macro "include" ["other.vdf"])
+
+unit_list = do
+    runParser list "{\n a b\n c d\n}" @?= Right ("", List [
+            KeyValuePair "a" (KeyOrValue "b"),
+            KeyValuePair "c" (KeyOrValue "d")
+        ])
+
+unit_keyValuePair = do
+    runParser keyValuePair "abc def" @?= Right ("", KeyValuePair "abc" (KeyOrValue "def"))
+
+unit_basic = do
+    runParser basic "key {\n a b\n c d\n}" @?= Right ("", KeyValuePair "key" $ List [
+            KeyValuePair "a" (KeyOrValue "b"),
+            KeyValuePair "c" (KeyOrValue "d")
+        ])
+
+unit_file = do
+    runParser file "key {\n a b\n c d\n}   " @?= Right ("", File [KeyValuePair "key" $ List [
+            KeyValuePair "a" (KeyOrValue "b"),
+            KeyValuePair "c" (KeyOrValue "d")
+        ]])
+    runParser file "key {\n a b\n c d\n}   }" @?= Left "expected EOF, but got `}`"
