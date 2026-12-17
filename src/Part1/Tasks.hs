@@ -4,13 +4,15 @@ import Util(notImplementedYet)
 import Data.List
 import GHC.Float (int2Double)
 
+eps = 0.00000001
+
 -- синус числа (формула Тейлора)
 mySin :: Double -> Double
 mySin x = approx y 1.0 0.0 where
     y = x - 2 * pi * (int2Double $ floor (x / (2 * pi)))
     approx a n s = let
         a' = -a * y * y / (n + 1) / (n + 2)
-      in if (abs a) < 0.00000001 then s else approx a' (n + 2) (s + a)
+      in if (abs a) < eps then s else approx a' (n + 2) (s + a)
 
 -- косинус числа (формула Тейлора)
 myCos :: Double -> Double
@@ -18,7 +20,7 @@ myCos x = approx 1.0 0.0 0.0 where
     y = x - 2 * pi * (int2Double $ floor (x / (2 * pi)))
     approx a n s = let
         a' = -a * y * y / (n + 1) / (n + 2)
-      in if (abs a) < 0.00000001 then s else approx a' (n + 2) (s + a)
+      in if (abs a) < eps then s else approx a' (n + 2) (s + a)
 
 
 -- наибольший общий делитель двух чисел
