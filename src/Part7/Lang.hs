@@ -107,14 +107,23 @@ macro = do
     options <- sepBy maybeQuoted hidden
     return $ Macro cmd options
  
-parseTree :: Lang -> ([(String, String)], [(String, String)])
-parseTree l = go "" l ([], []) where
+parseTree :: Lang -> [String] -> ([(String, String)], [(String, String)])
+parseTree l defs = go "" l ([], []) where
+    defined = let
+        go []     x             = False
+        go (y:ys) x | x == y    = True
+                    | otherwise = go ys x
+        in go defs
     go :: String -> Lang -> ([(String, String)], [(String, String)]) -> ([(String, String)], [(String, String)])
     go ctx (File ls) acc = foldr (\l acc -> go ctx l acc) acc ls
     go ctx (KeyValuePair k v) acc = go (ctx ++ "/" ++ k) v acc 
-    go ctx (CondKeyValuePair k v _) acc = go (ctx ++ "/" ++ k) v acc
-    go ctx (KeyOrValue v) (defs, includes) = ((ctx, v):defs, includes)
+    go ctx (CondKeyValuePair k v cond) acc = if case cond of
+            Positive c -> defined c 
+            Negative c -> not (defined c) 
+        then go (ctx ++ "/" ++ k) v acc
+        else acc
+    go ctx (KeyOrValue v) (kvs, includes) = ((ctx, v):kvs, includes)
     go ctx (List ls) acc = foldr (\l acc -> go ctx l acc) acc ls
-    go ctx (Macro op args) acc@(defs, includes) = case (op, args) of
-        ("include", [path]) -> (defs, (ctx, path):includes)
+    go ctx (Macro op args) acc@(kvs, includes) = case (op, args) of
+        ("include", [path]) -> (kvs, (ctx, path):includes)
         otherwise           -> acc

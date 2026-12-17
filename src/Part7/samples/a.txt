@@ -1,0 +1,9 @@
+"Installscript"
+{
+	"chmod"
+	{
+		"app_osx"	"100755"
+		"app.sh"	"100755"
+	}
+}
+
